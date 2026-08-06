@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Tuần Hoàn Hóa Học Tương Tác - Ôn Tập Offline</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            
+            /* Class Colors */
+            --nonmetal: #3b82f6;
+            --noble-gas: #a855f7;
+            --alkali-metal: #ef4444;
+            --alkaline-earth: #f97316;
+            --metalloid: #10b981;
+            --halogen: #06b6d4;
+            --post-transition: #64748b;
+            
+            --studied-glow: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .title-area h1 {
+            font-size: 1.6rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-area p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .btn-pack {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-pack:hover {
+            opacity: 0.95;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Periodic Table Grid Layout */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(18, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            overflow-x: auto;
+            padding: 10px;
+        }
+
+        .element-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            aspect-ratio: 1;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            user-select: none;
+        }
+
+        .element-card:hover {
+            transform: scale(1.08);
+            z-index: 10;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border-color: #f8fafc;
+        }
+
+        .element-card.studied::after {
+            content: "✓";
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            color: var(--studied-glow);
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .element-card.studied {
+            border-color: var(--studied-glow);
+            box-shadow: inset 0 0 8px rgba(34, 197, 94, 0.2);
+        }
+
+        .number {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .symbol {
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1;
+            margin: 2px 0;
+        }
+
+        .name {
+            font-size: 0.55rem;
+            text-align: center;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Color classes according to Chemical Category */
+        .cat-phi-kim { border-top: 3px solid var(--nonmetal); }
+        .cat-khi-hiem { border-top: 3px solid var(--noble-gas); }
+        .cat-kim-loai-kiem { border-top: 3px solid var(--alkali-metal); }
+        .cat-kim-loai-kiem-tho { border-top: 3px solid var(--alkaline-earth); }
+        .cat-ban-kim { border-top: 3px solid var(--metalloid); }
+        .cat-halogen { border-top: 3px solid var(--halogen); }
+        .cat-kim-loai-yew { border-top: 3px solid var(--post-transition); }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            position: relative;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--text-main);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-badge {
+            width: 60px;
+            height: 60px;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid var(--border-color);
+        }
+
+        .modal-badge .m-symbol {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .modal-badge .m-number {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .modal-title h2 {
+            font-size: 1.4rem;
+        }
+
+        .modal-title p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .modal-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .modal-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-group {
+            margin-bottom: 12px;
+        }
+
+        .info-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .info-group div {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        /* SVG Atom Model Visualizer */
+        .atom-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .atom-container label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        svg.atom-svg {
+            width: 180px;
+            height: 180px;
+        }
+
+        .orbit {
+            fill: none;
+            stroke: #475569;
+            stroke-width: 1;
+            stroke-dasharray: 2 2;
+        }
+
+        .electron {
+            fill: #38bdf8;
+            animation: rotate infinite linear;
+            transform-origin: center;
+        }
+
+        .nucleus {
+            fill: #ef4444;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .modal-footer {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-study {
+            background-color: var(--bg-card-hover);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-study.active {
+            background-color: #15803d;
+            border-color: var(--studied-glow);
+            color: white;
+        }
+
+        .btn-study:hover {
+            border-color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title-area">
+            <h1>⚛️ Bảng Tuần Hoàn Tương Tác</h1>
+            <p>Ứng dụng tự học và ôn tập Hóa học THPT Offline</p>
+        </div>
+        <button class="btn-pack" onclick="downloadOfflineSource()">
+            📦 Đóng Gói & Tải Website Offline
+        </button>
+    </header>
+
+    <div class="grid-container" id="periodic-table"></div>
+
+    <!-- Popup Modal -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div class="modal-header">
+                <div class="modal-badge" id="m-badge">
+                    <span class="m-number" id="m-number">1</span>
+                    <span class="m-symbol" id="m-symbol">H</span>
+                </div>
+                <div class="modal-title">
+                    <h2 id="m-name">Hydrogen</h2>
+                    <p id="m-category">Phi kim</p>
+                </div>
+            </div>
+            
+            <div class="modal-body">
+                <div class="info-details">
+                    <div class="info-group">
+                        <label>Nguyên tử khối (A)</label>
+                        <div id="m-mass">1.008</div>
+                    </div>
+                    <div class="info-group">
+                        <label>Cấu hình Electron</label>
+                        <div id="m-config">1s¹</div>
+                    </div>
+                    <div class="info-group">
+                        <label>Hóa trị phổ biến</label>
+                        <div id="m-valence">I</div>
+                    </div>
+                    <div class="info-group">
+                        <label>Ứng dụng chính</label>
+                        <div id="m-apps">Nhiên liệu sạch, sản xuất Amoniac, chất khử.</div>
+                    </div>
+                </div>
+
+                <div class="atom-container">
+                    <label>Mô hình vỏ Electron</label>
+                    <svg class="atom-svg" viewBox="0 0 200 200" id="atom-svg">
+                        <!-- Dynamic SVG Orbit Rendered Here -->
+                    </svg>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-study" id="btn-study-toggle" onclick="toggleStudyState()">
+                    <span>☐</span> Đánh dấu đã ôn tập
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dữ liệu 18 nguyên tố thuộc 3 chu kỳ đầu
+        const elementsData = [
+            { atomicNumber: 1, symbol: "H", name: "Hydrogen", mass: "1.008", category: "cat-phi-kim", catName: "Phi kim", period: 1, group: 1, config: "1s¹", valence: "I", electrons: [1], apps: "Nhiên liệu vũ trụ, sản xuất NH3, chất khử trong luyện kim." },
+            { atomicNumber: 2, symbol: "He", name: "Helium", mass: "4.0026", category: "cat-khi-hiem", catName: "Khí hiếm", period: 1, group: 18, config: "1s²", valence: "0", electrons: [2], apps: "Bơm khí cầu, làm lạnh nam siêu dẫn trong máy MRI." },
+            
+            { atomicNumber: 3, symbol: "Li", name: "Lithium", mass: "6.94", category: "cat-kim-loai-kiem", catName: "Kim loại kiềm", period: 2, group: 1, config: "[He] 2s¹", valence: "I", electrons: [2, 1], apps: "Sản xuất pin Li-ion cho điện thoại, xe điện." },
+            { atomicNumber: 4, symbol: "Be", name: "Beryllium", mass: "9.0122", category: "cat-kim-loai-kiem-tho", catName: "Kim loại kiềm thổ", period: 2, group: 2, config: "[He] 2s²", valence: "II", electrons: [2, 2], apps: "Tạo hợp kim nhẹ, bền cho ngành hàng không vũ trụ." },
+            { atomicNumber: 5, symbol: "B", name: "Boron", mass: "10.81", category: "cat-ban-kim", catName: "Bán kim", period: 2, group: 13, config: "[He] 2s² 2p¹", valence: "III", electrons: [2, 3], apps: "Chế tạo thủy tinh chịu nhiệt (Pyrex), bán dẫn." },
+            { atomicNumber: 6, symbol: "C", name: "Carbon", mass: "12.011", category: "cat-phi-kim", catName: "Phi kim", period: 2, group: 14, config: "[He] 2s² 2p²", valence: "IV, II", electrons: [2, 4], apps: "Nền tảng của hóa hữu cơ, than chì, kim cương, lõi lọc nước." },
+            { atomicNumber: 7, symbol: "N", name: "Nitrogen", mass: "14.007", category: "cat-phi-kim", catName: "Phi kim", period: 2, group: 15, config: "[He] 2s² 2p³", valence: "III, IV, V...", electrons: [2, 5], apps: "Sản xuất phân bón hóa học, môi trường bảo quản lạnh." },
+            { atomicNumber: 8, symbol: "O", name: "Oxygen", mass: "15.999", category: "cat-phi-kim", catName: "Phi kim", period: 2, group: 16, config: "[He] 2s² 2p⁴", valence: "II", electrons: [2, 6], apps: "Duy trì sự sống, sự cháy, dùng trong y tế và luyện thép." },
+            { atomicNumber: 9, symbol: "F", name: "Fluorine", mass: "18.998", category: "cat-halogen", catName: "Halogen", period: 2, group: 17, config: "[He] 2s² 2p⁵", valence: "I", electrons: [2, 7], apps: "Sản xuất kem đánh răng (chống sâu răng), chảo chống dính Teflon." },
+            { atomicNumber: 10, symbol: "Ne", name: "Neon", mass: "20.180", category: "cat-khi-hiem", catName: "Khí hiếm", period: 2, group: 18, config: "[He] 2s² 2p⁶", valence: "0", electrons: [2, 8], apps: "Đèn quảng cáo neon, cảm biến laser." },
+
+            { atomicNumber: 11, symbol: "Na", name: "Sodium", mass: "22.990", category: "cat-kim-loai-kiem", catName: "Kim loại kiềm", period: 3, group: 1, config: "[Ne] 3s¹", valence: "I", electrons: [2, 8, 1], apps: "Thành phần muối ăn (NaCl), sản xuất xà phòng, đèn đường." },
+            { atomicNumber: 12, symbol: "Mg", name: "Magnesium", mass: "24.305", category: "cat-kim-loai-kiem-tho", catName: "Kim loại kiềm thổ", period: 3, group: 2, config: "[Ne] 3s²", valence: "II", electrons: [2, 8, 2], apps: "Tạo hợp kim siêu nhẹ, pháo hoa, thuốc đau dạ dày." },
+            { atomicNumber: 13, symbol: "Al", name: "Aluminium", mass: "26.982", category: "cat-kim-loai-yew", catName: "Kim loại yếu", period: 3, group: 13, config: "[Ne] 3s² 3p¹", valence: "III", electrons: [2, 8, 3], apps: "Vật liệu xây dựng, vỏ máy bay, đồ dùng gia đình." },
+            { atomicNumber: 14, symbol: "Si", name: "Silicon", mass: "28.085", category: "cat-ban-kim", catName: "Bán kim", period: 3, group: 14, config: "[Ne] 3s² 3p²", valence: "IV", electrons: [2, 8, 4], apps: "Chip vi xử lý máy tính, pin mặt trời, vật liệu Silicone." },
+            { atomicNumber: 15, symbol: "P", name: "Phosphorus", mass: "30.974", category: "cat-phi-kim", catName: "Phi kim", period: 3, group: 15, config: "[Ne] 3s² 3p³", valence: "III, V", electrons: [2, 8, 5], apps: "Sản xuất diêm, phân bón superphosphate, thuốc trừ sâu." },
+            { atomicNumber: 16, symbol: "S", name: "Sulfur", mass: "32.06", category: "cat-phi-kim", catName: "Phi kim", period: 3, group: 16, config: "[Ne] 3s² 3p⁴", valence: "II, IV, VI", electrons: [2, 8, 6], apps: "Sản xuất Axit Sulfuric (H2SO4), lưu hóa cao su." },
+            { atomicNumber: 17, symbol: "Cl", name: "Chlorine", mass: "35.45", category: "cat-halogen", catName: "Halogen", period: 3, group: 17, config: "[Ne] 3s² 3p⁵", valence: "I, III, V, VII", electrons: [2, 8, 7], apps: "Khử trùng nước sinh hoạt, sản xuất nhựa PVC, chất tẩy trắng." },
+            { atomicNumber: 18, symbol: "Ar", name: "Argon", mass: "39.948", category: "cat-khi-hiem", catName: "Khí hiếm", period: 3, group: 18, config: "[Ne] 3s² 3p⁶", valence: "0", electrons: [2, 8, 8], apps: "Bơm vào bóng đèn dây tóc, khí bảo vệ trong hàn kim loại." }
+        ];
+
+        // Quản lý trạng thái học tập qua LocalStorage
+        let studiedSet = new Set(JSON.parse(localStorage.getItem('studied_elements') || '[]'));
+        let currentSelectedElement = null;
+
+        // Khởi tạo Bảng Tuần Hoàn
+        function initTable() {
+            const container = document.getElementById('periodic-table');
+            container.innerHTML = '';
+
+            // Tạo lưới 3 chu kỳ (3 hàng x 18 cột)
+            for (let row = 1; row <= 3; row++) {
+                for (let col = 1; col <= 18; col++) {
+                    const el = elementsData.find(e => e.period === row && e.group === col);
+                    
+                    if (el) {
+                        const card = document.createElement('div');
+                        card.className = `element-card ${el.category} ${studiedSet.has(el.atomicNumber) ? 'studied' : ''}`;
+                        card.dataset.id = el.atomicNumber;
+                        card.onclick = () => openModal(el);
+
+                        card.innerHTML = `
+                            <span class="number">${el.atomicNumber}</span>
+                            <span class="symbol">${el.symbol}</span>
+                            <span class="name">${el.name}</span>
+                        `;
+                        container.appendChild(card);
+                    } else {
+                        // Ô trống khoảng cách cấu trúc
+                        const empty = document.createElement('div');
+                        empty.style.gridColumn = col;
+                        empty.style.gridRow = row;
+                        container.appendChild(empty);
+                    }
+                }
+            }
+        }
+
+        // Hiển thị Popup chi tiết
+        function openModal(el) {
+            currentSelectedElement = el;
+            
+            document.getElementById('m-number').innerText = el.atomicNumber;
+            document.getElementById('m-symbol').innerText = el.symbol;
+            document.getElementById('m-name').innerText = el.name;
+            document.getElementById('m-category').innerText = el.catName;
+            document.getElementById('m-mass').innerText = el.mass;
+            document.getElementById('m-config').innerText = el.config;
+            document.getElementById('m-valence').innerText = el.valence;
+            document.getElementById('m-apps').innerText = el.apps;
+
+            updateStudyButton();
+            renderAtomModel(el.electrons);
+
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        function closeModal(e) {
+            document.getElementById('modal-overlay').classList.remove('active');
+        }
+
+        // Vẽ mô hình nguyên tử dạng các vòng electron đồng tâm bằng SVG
+        function renderAtomModel(electronsArr) {
+            const svg = document.getElementById('atom-svg');
+            svg.innerHTML = ''; // Clear cũ
+
+            const centerX = 100;
+            const centerY = 100;
+
+            // Vẽ Hạt nhân
+            const nucleus = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            nucleus.setAttribute("cx", centerX);
+            nucleus.setAttribute("cy", centerY);
+            nucleus.setAttribute("r", 12);
+            nucleus.setAttribute("class", "nucleus");
+            svg.appendChild(nucleus);
+
+            // Bán kính các quỹ đạo lớp electron
+            const radii = [30, 55, 80];
+
+            electronsArr.forEach((eCount, layerIndex) => {
+                const radius = radii[layerIndex];
+
+                // Vẽ Quỹ đạo
+                const orbit = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                orbit.setAttribute("cx", centerX);
+                orbit.setAttribute("cy", centerY);
+                orbit.setAttribute("r", radius);
+                orbit.setAttribute("class", "orbit");
+                svg.appendChild(orbit);
+
+                // Phân bố các electron trên quỹ đạo
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                group.style.transformOrigin = `${centerX}px ${centerY}px`;
+                // Thời gian quay nhanh dần ở lớp ngoài
+                group.style.animation = `rotate ${10 + layerIndex * 5}s linear infinite`;
+
+                for (let i = 0; i < eCount; i++) {
+                    const angle = (i * 2 * Math.PI) / eCount;
+                    const ex = centerX + radius * Math.cos(angle);
+                    const ey = centerY + radius * Math.sin(angle);
+
+                    const electron = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    electron.setAttribute("cx", ex);
+                    electron.setAttribute("cy", ey);
+                    electron.setAttribute("r", 4);
+                    electron.setAttribute("class", "electron");
+                    group.appendChild(electron);
+                }
+                svg.appendChild(group);
+            });
+        }
+
+        // Đánh dấu / Bỏ đánh dấu đã học
+        function toggleStudyState() {
+            if (!currentSelectedElement) return;
+
+            const id = currentSelectedElement.atomicNumber;
+            if (studiedSet.has(id)) {
+                studiedSet.delete(id);
+            } else {
+                studiedSet.add(id);
+            }
+
+            localStorage.setItem('studied_elements', JSON.stringify([...studiedSet]));
+            updateStudyButton();
+            initTable(); // Cập nhật lại màu sắc bảng
+        }
+
+        function updateStudyButton() {
+            const btn = document.getElementById('btn-study-toggle');
+            if (currentSelectedElement && studiedSet.has(currentSelectedElement.atomicNumber)) {
+                btn.classList.add('active');
+                btn.innerHTML = `<span>☑</span> Đã ôn tập thành công`;
+            } else {
+                btn.classList.remove('active');
+                btn.innerHTML = `<span>☐</span> Đánh dấu đã ôn tập`;
+            }
+        }
+
+        // Tính năng Tải toàn bộ Mã nguồn hiện tại thành 1 file HTML Offline
+        function downloadOfflineSource() {
+            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'BangTuanHoan_Offline.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
+        }
+
+        // Khởi tạo ban đầu
+        document.addEventListener("DOMContentLoaded", initTable);
+    </script>
+</body>
+</html>
